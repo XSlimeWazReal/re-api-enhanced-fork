@@ -19,6 +19,8 @@ const VALID_MODES = new Set(Object.values(MODES))
 
 // Presence-only endpoints should see a stable value, not a new one per request.
 const RANDOM_PLACEHOLDER = crypto.randomBytes(32).toString('hex')
+const ANDROID_MINT_RETRY_MS = 60 * 1000
+let lastAndroidMintFailTs = 0
 
 function httpError(status, message) {
   const error = new Error(message)
@@ -68,14 +70,18 @@ async function getToken(mode, checkToken) {
         return ''
       }
     case MODES.ANDROID:
+      if (Date.now() - lastAndroidMintFailTs < ANDROID_MINT_RETRY_MS) {
+        return android.buildAndroidToken('')
+      }
       try {
         return android.buildAndroidToken(await android.getAndroidDt())
       } catch (error) {
+        lastAndroidMintFailTs = Date.now()
         logger.warn(
-          '[anticheat] android token unavailable:',
+          '[anticheat] android dt mint failed, falling back to offline token:',
           error.message || error,
         )
-        return ''
+        return android.buildAndroidToken('')
       }
     default:
       throw httpError(400, `unknown anticheat mode: ${mode}`)

@@ -40,7 +40,7 @@
 ## 易盾 anticheat
 - 需要 checkToken 的接口用 `createOption(query, crypto, anticheat)` 的第三个参数声明默认来源；调用方可用 `?anticheat=none|web|android|random|fixed` 覆盖。
 - `fixed` 必须同时传 `?checkToken=<token>`；`none` 时 header 和 body 都不出现 checkToken。
-- token 在 `util/anticheat` 本地生成：`web` 是 r=1（`d` 由 `/v3/d` 注册），`android` 是 r=5（`dt` 由 `/v2/m/d` 注册），`d`/`dt` 进程内缓存 20 小时。
+- token 在 `util/anticheat` 本地生成：`web` 是 r=1（`d` 由 `/v3/d` 注册），`android` 是 r=5（`dt` 由 `/v2/m/d` 注册），`d`/`dt` 进程内缓存 20 小时；`android` 注册失败时冷却 60 秒并回退为离线 `d=""` + `t` 签名。
 - `anticheat=web` 会自动剥离 App 设备 cookie；web 在 xeapi 上按接口而异（`comment_add`/`comment_reply` 实测 250，`ad_get`/`share_resource` 等可过），客户端不做拦截。
 - 写接口默认用 `android`；`none` 只作为显式 opt-out，默认保留 token 注入，避免账号风控收紧后失效。
 - 生成端点：`/register/checktoken/web`、`/register/checktoken/android`。旧的 `register/checktoken/v2|v3` 和 `APP_CONF.checkToken` 已移除。

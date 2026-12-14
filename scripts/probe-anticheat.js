@@ -35,11 +35,10 @@ const ENDPOINTS = (process.env.ENDPOINTS || 'ad_get,radio_like_v1').split(',')
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-// util/request reads anonymous_token at require time, so isolate the probe's
-// temp files and create the token before loading it.
+// Isolate the probe's temp files (xeapi_public_key / neapi_key) before loading
+// util/request.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ncm-anticheat-probe-'))
 process.env.TMPDIR = tmp
-fs.writeFileSync(path.join(tmp, 'anonymous_token'), '')
 
 const cookie = JSON.parse(fs.readFileSync(COOKIE_JSON, 'utf8'))
 const threadId = `R_SO_4_${SONG_ID}`

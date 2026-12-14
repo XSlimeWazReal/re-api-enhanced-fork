@@ -6046,17 +6046,15 @@ let data = encodeURIComponent(
 
 **可选值:**
 
-`none`: 不注入 token
+`none`: 不注入 token，仅建议作为显式 opt-out；写接口默认保留 `android` token，避免账号风控收紧后失效
 
 `web`: Web 渠道 r=1 token。现场注册 WM_DID（`d`）后本地生成，`d` 在进程内缓存 20 小时；会自动剥离 App 设备 cookie。web 在 xeapi 上按接口而异：`comment_add`/`comment_reply` 实测 250，`ad_get`/`share_resource` 等可过
 
-`android`: Android 渠道 r=5 token。现场注册 `dt` 后本地生成，`dt` 在进程内缓存 20 小时；eapi/weapi/xeapi 通用
+`android`: Android 渠道 r=5 token。现场注册 `dt` 后本地生成，`dt` 在进程内缓存 20 小时（注册失败时进入 60 秒冷却并回退为离线 `d=""` + `t` 签名）；eapi/weapi/xeapi 通用
 
 `random`: 稳定的 64 位 hex 占位串，只适合只校验非空的接口
 
 `fixed`: 强制使用 `checkToken` 参数指定的 token
-
-`none`: 不注入 token，仅建议作为显式 opt-out；写接口默认保留 `android` token，避免账号风控收紧后失效
 
 **调用例子:** `/comment/add?...&anticheat=android`
 

@@ -10,6 +10,7 @@ const XOR_KEY = Buffer.from([31, 125, 0xf4, 60, 32, 0x30])
 // bc() in watchman 2.7.5; t.a() in com.netease.mobsec.h.t.
 const WEB_SALT_NONCE = 'dAWsBhCqtOaNLLJ25hBzWbqWXwiK99Wd'
 const ANDROID_SALT_NONCE = '7pNRBg3m2HgFFIuxSjcxnlGvyRGAnrBY'
+const ANDROID_SALT_NONCE_BUF = Buffer.from(ANDROID_SALT_NONCE)
 // p.a() signs r + d + b with a different salt than the nonce.
 const ANDROID_SALT_SIGN = 'mvcgwOjB5yIpKyKGbqbmp7w3PBjknDGx'
 
@@ -19,13 +20,11 @@ const ANDROID_R_VERSION = 5
 // The original code narrows every arithmetic step to a signed byte.
 const i8 = (value) => (value << 24) >> 24
 
+const spread = (n) => ((n & 8) << 3) | ((n & 4) << 2) | ((n & 2) << 1) | (n & 1)
+
 function u64be(value) {
-  const out = Buffer.alloc(8)
-  let x = BigInt.asUintN(64, BigInt(value))
-  for (let i = 7; i >= 0; i--) {
-    out[i] = Number(x & 0xffn)
-    x >>= 8n
-  }
+  const out = Buffer.allocUnsafe(8)
+  out.writeBigUInt64BE(BigInt.asUintN(64, BigInt(value)))
   return out
 }
 
@@ -33,26 +32,8 @@ function u64be(value) {
 function interleave(ts8, uuid8) {
   const out = Buffer.allocUnsafe(16)
   for (let k = 0; k < 8; k++) {
-    const t = ts8[k]
-    const x = uuid8[k]
-    out[2 * k] =
-      (((t >> 4) & 1) << 1) |
-      (((t >> 5) & 1) << 3) |
-      (((t >> 6) & 1) << 5) |
-      (((t >> 7) & 1) << 7) |
-      ((x >> 4) & 1) |
-      (((x >> 5) & 1) << 2) |
-      (((x >> 6) & 1) << 4) |
-      (((x >> 7) & 1) << 6)
-    out[2 * k + 1] =
-      ((t & 1) << 1) |
-      (((t >> 1) & 1) << 3) |
-      (((t >> 2) & 1) << 5) |
-      (((t >> 3) & 1) << 7) |
-      (x & 1) |
-      (((x >> 1) & 1) << 2) |
-      (((x >> 2) & 1) << 4) |
-      (((x >> 3) & 1) << 6)
+    out[2 * k] = (spread(ts8[k] >> 4) << 1) | spread(uuid8[k] >> 4)
+    out[2 * k + 1] = (spread(ts8[k]) << 1) | spread(uuid8[k])
   }
   return out
 }
@@ -73,7 +54,8 @@ function androidNonce(tsMs, uuid) {
   const payload = interleave(u64be(tsMs), uuid)
   const head = crypto
     .createHash('md5')
-    .update(Buffer.concat([payload, Buffer.from(ANDROID_SALT_NONCE)]))
+    .update(payload)
+    .update(ANDROID_SALT_NONCE_BUF)
     .digest()
     .subarray(0, 8)
   return Buffer.concat([head, payload]).toString('base64')
@@ -83,16 +65,15 @@ function androidNonce(tsMs, uuid) {
 function androidSign(dt, nonceB64, r = ANDROID_R_VERSION) {
   return crypto
     .createHash('md5')
-    .update(Buffer.from(String(r) + dt + nonceB64 + ANDROID_SALT_SIGN))
-    .digest()
-    .toString('base64')
+    .update(String(r) + dt + nonceB64 + ANDROID_SALT_SIGN)
+    .digest('base64')
 }
 
 // La() / q.b(): hex(0 - (key ^ byte)).
 function xorEncrypt(plain) {
   const out = Buffer.allocUnsafe(plain.length)
   for (let i = 0; i < plain.length; i++) {
-    out[i] = (256 - ((XOR_KEY[i % XOR_KEY.length] ^ plain[i]) & 0xff)) & 0xff
+    out[i] = -(XOR_KEY[i % XOR_KEY.length] ^ plain[i]) & 0xff
   }
   return out.toString('hex')
 }
@@ -101,7 +82,7 @@ function xorDecrypt(encoded) {
   const buf = Buffer.from(encoded, 'hex')
   const out = Buffer.allocUnsafe(buf.length)
   for (let i = 0; i < buf.length; i++) {
-    out[i] = ((256 - buf[i]) & 0xff) ^ XOR_KEY[i % XOR_KEY.length]
+    out[i] = (-buf[i] & 0xff) ^ XOR_KEY[i % XOR_KEY.length]
   }
   return out.toString('utf8')
 }

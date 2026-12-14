@@ -321,11 +321,12 @@ const createRequest = async (uri, data, options) => {
         headers['x-aeapi'] = true
         headers['content-type'] =
           'application/x-www-form-urlencoded;charset=utf-8'
-        headers['x-deviceid'] = cookie.deviceId
+        const xeapiSDeviceId = cookie.sDeviceId || cookie.deviceId
+        if (cookie.deviceId) headers['x-deviceid'] = cookie.deviceId
         headers['x-os'] = xeapiOs
         headers['x-osver'] = xeapiOsver
         headers['x-appver'] = xeapiAppver
-        headers['x-sdeviceid'] = cookie.sDeviceId || cookie.deviceId
+        if (xeapiSDeviceId) headers['x-sdeviceid'] = xeapiSDeviceId
         headers['x-buildver'] = xeapiBuildver
         if (cookie.MUSIC_U) headers['x-music-u'] = cookie.MUSIC_U
         const xeapiCookie = {
@@ -334,9 +335,9 @@ const createRequest = async (uri, data, options) => {
           osver: xeapiOsver,
           appver: xeapiAppver,
           buildver: xeapiBuildver,
-          deviceId: cookie.deviceId,
-          sDeviceId: cookie.sDeviceId || cookie.deviceId,
         }
+        if (cookie.deviceId) xeapiCookie.deviceId = cookie.deviceId
+        if (xeapiSDeviceId) xeapiCookie.sDeviceId = xeapiSDeviceId
         headers['Cookie'] = cookieObjToString(xeapiCookie)
         url = (options.domain || XEAPI_DOMAIN) + '/xeapi/' + uri.substr(5)
         encryptData = encrypt.xeapi(uri, data, {

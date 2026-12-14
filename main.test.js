@@ -80,6 +80,20 @@ describe('anticheat token vectors', () => {
     assert.ok(androidPlain.b)
     assert.ok(androidPlain.t)
   })
+
+  it('builds the offline android token with empty dt and signature', () => {
+    const { androidSign } = require('./util/anticheat/common')
+    const token = anticheat.android.buildAndroidTokenWith(
+      '',
+      1700000000000,
+      TEST_UUID,
+    )
+    const plain = JSON.parse(anticheat.android.decryptAndroidToken(token))
+    assert.strictEqual(plain.r, 5)
+    assert.strictEqual(plain.d, '')
+    assert.ok(plain.b)
+    assert.strictEqual(plain.t, androidSign('', plain.b))
+  })
 })
 
 describe('anticheat mode resolution', () => {
